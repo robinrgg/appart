@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Relevé de mesures T2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout : plan collant (en haut sur téléphone, à gauche sur grand écran), liste des mesures par zone à côté */
+:root{
+  --bg:#eef1f3; --paper:#ffffff; --ink:#1d2730; --muted:#5d6b76; --line:#d5dce1;
+  --wall:#2b3640; --floor:#ffffff; --accent:#b4472a; --accent-soft:#f6e3dc;
+  --ok:#2f7d4f; --warn:#b07a12; --bad:#b4472a; --win:#7fb3d5;
+  --f-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12171b; --paper:#1a2127; --ink:#e3e8ec; --muted:#97a4ae; --line:#2e3840;
+  --wall:#c9d2d9; --floor:#1a2127; --accent:#ee8a6a; --accent-soft:#3a2620;
+  --ok:#5cc08a; --warn:#e0b04a; --bad:#ee8a6a; --win:#5a93bb; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171b; --paper:#1a2127; --ink:#e3e8ec; --muted:#97a4ae; --line:#2e3840;
+  --wall:#c9d2d9; --floor:#1a2127; --accent:#ee8a6a; --accent-soft:#3a2620;
+  --ok:#5cc08a; --warn:#e0b04a; --bad:#ee8a6a; --win:#5a93bb; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;margin:0}
+.wrap{max-width:1200px;margin:0 auto;padding-inline:16px;padding-block:16px 48px;display:grid;gap:16px}
+header{display:grid;gap:10px}
+h1{font-family:var(--f-display);font-weight:600;font-size:1.9rem;letter-spacing:.02em;margin:0;text-wrap:balance}
+.sub{color:var(--muted);font-size:.9rem;margin:0;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.progress{flex:1 1 220px;min-width:0;display:grid;gap:4px}
+.progress .track{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.progress .fill{height:100%;background:var(--accent);width:0;transition:width .3s}
+.progress small{font-family:var(--f-mono);color:var(--muted);font-size:.78rem}
+button{font:inherit;font-size:.88rem;font-weight:500;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;padding:8px 12px;cursor:pointer;min-height:40px}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+button.danger{color:var(--bad)}
+.main{display:grid;gap:16px;grid-template-columns:1fr}
+@media (min-width:900px){.main{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}}
+.planbox{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:6px}
+.planbox svg{display:block;width:100%;height:auto;max-height:34vh}
+@media (min-width:900px){.planbox svg{max-height:70vh}}
+.planinfo{font-size:.85rem;color:var(--muted);min-height:2.6em}
+.planinfo b{color:var(--ink)}
+.wall{fill:var(--wall)} .floor{fill:var(--floor)}
+.win{fill:var(--floor);stroke:var(--win);stroke-width:2}
+.room{font-family:var(--f-display);font-size:22px;font-weight:600;fill:var(--muted);letter-spacing:.03em}
+.boiler{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 3}
+.m-line{stroke:var(--muted);stroke-width:2;opacity:.45}
+.m-line.done{stroke:var(--ok);opacity:.7}
+.m-line.active{stroke:var(--accent);stroke-width:4;opacity:1}
+.m-dot{fill:var(--paper);stroke:var(--muted);stroke-width:2;cursor:pointer}
+.m-dot.done{stroke:var(--ok);fill:var(--ok)}
+.m-dot.active{stroke:var(--accent);fill:var(--accent)}
+.m-txt{font-family:var(--f-mono);font-size:13px;font-weight:500;fill:var(--ink);pointer-events:none}
+.m-txt.inv{fill:var(--paper)}
+.sections{display:grid;gap:10px;min-width:0}
+details.sec{background:var(--paper);border:1px solid var(--line);border-radius:8px}
+details.sec>summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.sec>summary::-webkit-details-marker{display:none}
+.sec-title{font-family:var(--f-display);font-weight:600;font-size:1.25rem;letter-spacing:.02em}
+.sec-count{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);white-space:nowrap}
+.sec-count.full{color:var(--ok)}
+.sec-body{padding:0 14px 14px;display:grid;gap:4px}
+.sec-intro{font-size:.85rem;color:var(--muted);margin:0 0 6px}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:10px 8px;border-radius:6px;border:1px solid transparent}
+.item.active{background:var(--accent-soft);border-color:var(--accent)}
+.tag{font-family:var(--f-mono);font-size:.78rem;font-weight:500;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:2px 6px;align-self:start;margin-top:2px}
+.item.filled .tag{background:var(--ok);border-color:var(--ok);color:var(--paper)}
+.ibody{display:grid;gap:4px;min-width:0}
+.ilabel{font-weight:600;font-size:.95rem}
+.ihint{font-size:.82rem;color:var(--muted)}
+.irow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.num{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:6px;background:var(--bg);overflow:hidden}
+.num input{width:6.5em;border:0;background:transparent;color:var(--ink);font-family:var(--f-mono);font-size:1.05rem;padding:8px 10px;min-height:42px}
+.num span{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);padding-right:10px}
+.txt{width:100%;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;padding:8px 10px;min-height:42px}
+textarea.txt{min-height:64px;resize:vertical}
+.est{font-family:var(--f-mono);font-size:.78rem;color:var(--muted)}
+.delta{font-family:var(--f-mono);font-size:.78rem;font-weight:500;border-radius:999px;padding:2px 8px;border:1px solid currentColor}
+.delta.ok{color:var(--ok)} .delta.warn{color:var(--warn)} .delta.bad{color:var(--bad)}
+.choices{display:flex;flex-wrap:wrap;gap:6px}
+.choices button{min-height:36px;padding:6px 10px;font-size:.84rem}
+.choices button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.photos{display:grid;gap:6px}
+.photos label{display:flex;gap:10px;align-items:flex-start;font-size:.92rem;padding:6px 4px;cursor:pointer}
+.photos input{width:20px;height:20px;margin-top:1px;accent-color:var(--accent);flex:none}
+.notes-l{font-size:.82rem;color:var(--muted);margin-top:8px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:8px}
+.panel[hidden]{display:none}
+.panel pre{font-family:var(--f-mono);font-size:.78rem;white-space:pre-wrap;max-height:40vh;overflow:auto;background:var(--bg);padding:10px;border-radius:6px;margin:0;user-select:all}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:6px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.toast.show{opacity:1}
+.kit{font-size:.82rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <h1>Relevé de mesures · T2 47 m²</h1>
+    <p class="sub">Touche une mesure pour la voir sur le plan, ou touche un repère du plan pour aller à la mesure. Tout est en centimètres et enregistré au fur et à mesure dans ce navigateur. À la fin, copie le relevé et envoie-le moi pour recaler le plan.</p>
+    <p class="kit">À emporter : télémètre laser, mètre ruban de 5 m, niveau, crayon, téléphone chargé pour les photos.</p>
+    <div class="bar">
+      <div class="progress" aria-live="polite">
+        <div class="track"><div class="fill" id="pfill"></div></div>
+        <small id="ptext">0 mesure sur 0</small>
+      </div>
+      <button class="primary" id="btnCopy" type="button">Copier le relevé</button>
+      <button id="btnJson" type="button">Exporter JSON</button>
+      <button id="btnImport" type="button">Importer</button>
+      <button class="danger" id="btnReset" type="button">Tout effacer</button>
+      <input type="file" id="fileImport" accept="application/json,.json" hidden>
+    </div>
+    <div class="panel" id="resetPanel" hidden>
+      <div>Effacer toutes les mesures, notes et cases cochées ? Cette action est définitive.</div>
+      <div class="bar"><button class="danger" id="resetYes" type="button">Oui, tout effacer</button><button id="resetNo" type="button">Annuler</button></div>
+    </div>
+    <div class="panel" id="copyPanel" hidden>
+      <div>La copie automatique n'a pas fonctionné. Sélectionne le texte ci-dessous et copie-le.</div>
+      <pre id="copyText"></pre>
+      <div class="bar"><button id="copyClose" type="button">Fermer</button></div>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="planbox">
+      <svg id="plan" viewBox="-30 -30 1018 627" role="img" aria-label="Plan de l'appartement, état actuel, avec les repères de mesure"></svg>
+      <div class="planinfo" id="planinfo">Ouvre une zone pour afficher ses repères.</div>
+    </div>
+    <div class="sections" id="sections"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+// Coordonnées du plan en cm (intérieur des murs de façade à 20 cm). Estimations = plan reconstitué à partir des surfaces Carrez.
+var DATA=[
+ {id:'A',title:'Enveloppe et hauteurs',intro:'Les grandes cotes qui calent tout le plan. Mesure à environ 1 m du sol, au-dessus des plinthes.',items:[
+  ['A1','Largeur intérieure totale','Mur ouest → mur est, le long de la façade nord (fenêtres). Si un obstacle gêne, mesure en deux fois et additionne, en comptant l\'épaisseur de la cloison.',918,[20,48,938,48]],
+  ['A2','Profondeur totale','Mur nord → mur du palier (porte d\'entrée), par le séjour puis l\'entrée, épaisseur de cloison comprise.',527,[300,20,300,547]],
+  ['A3','Hauteur sous plafond, séjour','Sol → plafond, au milieu de la pièce.',250,[300,200]],
+  ['A4','Hauteur sous plafond, chambre','Sol → plafond, au milieu de la pièce.',250,[770,190]],
+  ['A5','Hauteur sous les tuyaux de chauffage','Tuyaux visibles en haut des murs côté cuisine : sol → dessous du tuyau le plus bas. Utile pour les meubles hauts.',null,[150,395]]
+ ]},
+ {id:'B',title:'Séjour',intro:'Dimensions de la pièce et position des fenêtres. Les tableaux sont les côtés de l\'ouverture dans le mur.',items:[
+  ['B1','Largeur au nord','Mur ouest → cloison de la chambre, le long des fenêtres.',573,[20,75,593,75]],
+  ['B2','Largeur au sud','Mur ouest → cloison de la chambre, au niveau du placard d\'entrée (au-dessus du plan de travail).',573,[20,360,593,360]],
+  ['B3','Profondeur côté ouest','Mur nord → cloison de l\'entrée, le long du mur ouest, au-dessus du plan de travail.',412,[45,20,45,432]],
+  ['B4','Fenêtre ouest : distance au mur ouest','Mur ouest → tableau gauche de la fenêtre.',50,[20,32,70,32]],
+  ['B5','Fenêtre ouest : largeur','Tableau gauche → tableau droit.',100,[70,32,170,32]],
+  ['B6','Fenêtre ouest : hauteur d\'allège','Sol → appui de fenêtre.',null,[120,10]],
+  ['B7','Baie : distance au mur ouest','Mur ouest → tableau gauche de la baie.',285,[20,32,305,32]],
+  ['B8','Baie : largeur','Tableau gauche → tableau droit.',180,[305,32,485,32]],
+  ['B9','Baie : distance à la cloison chambre','Tableau droit de la baie → cloison de la chambre.',108,[485,32,593,32]],
+  ['B10','Radiateur du séjour','Position (distance à l\'angle le plus proche), largeur et hauteur. Laisse vide s\'il n\'y en a pas.',null,null,'text']
+ ]},
+ {id:'C',title:'Cuisine (angle sud-ouest)',intro:'Pour le cuisiniste : tout ce qui est fixe et qu\'on ne déplacera pas. Les distances se prennent depuis l\'angle sud-ouest (chaudière).',items:[
+  ['C1','Mur sud : longueur disponible','Mur ouest → retour du placard d\'entrée.',251,[20,422,271,422]],
+  ['C2','Chaudière : distance au mur ouest','Mur ouest → bord gauche de la chaudière.',null,[22,392]],
+  ['C3','Chaudière : largeur','',null,[22,400,64,400]],
+  ['C4','Chaudière : profondeur','Mur → face avant.',null,[70,410]],
+  ['C5','Chaudière : hauteur du dessous','Sol → dessous de la chaudière (raccords compris).',null,[43,418]],
+  ['C6','Chaudière : hauteur du dessus','Sol → haut de la chaudière (ou du conduit).',null,[43,405]],
+  ['C7','Chaudière : modèle et type','Plaque signalétique : marque, modèle, année, type B (prend l\'air dans la pièce) ou C (ventouse).',null,null,'text'],
+  ['C8','Évier : axe de l\'évacuation','Mur ouest → axe du tuyau d\'évacuation sous l\'évier.',145,[20,428,165,428]],
+  ['C9','Évier : hauteur de l\'évacuation','Sol → axe du tuyau d\'évacuation.',null,[165,425]],
+  ['C10','Arrivées d\'eau froide et chaude','Distance au mur ouest et hauteur de chaque robinet d\'arrêt.',null,[150,415],'text'],
+  ['C11','Alimentation de la cuisinière','Position du boîtier ou de la prise (distance à l\'angle, hauteur) et calibre du disjoncteur au tableau (32 A ?).',null,[35,300],'text'],
+  ['C12','Prises existantes côté cuisine','Nombre, position approximative et hauteur.',null,null,'text'],
+  ['C13','Bouche de VMC de la cuisine','Position et hauteur.',null,[35,240],'text'],
+  ['C14','Placard d\'entrée : largeur du débord','Côté séjour, d\'un bout à l\'autre du placard.',224,[271,368,495,368]],
+  ['C15','Placard d\'entrée : profondeur du débord','Face du placard → nu de la cloison de l\'entrée.',55,[383,377,383,432]],
+  ['C16','Porte séjour / entrée : largeur de passage','Huisserie à huisserie.',83,[495,425,578,425]]
+ ]},
+ {id:'D',title:'Cloison séjour / chambre',intro:'La cloison à refaire et à percer pour la nouvelle porte. Ces mesures servent à commander rails, montants, plaques et bandes.',items:[
+  ['D1','Longueur côté séjour','Mur nord → angle de la cloison de l\'entrée.',412,[586,20,586,432]],
+  ['D2','Longueur côté chambre','Mur nord → cloison du dégagement.',354,[612,20,612,374]],
+  ['D3','Épaisseur de la cloison','Se mesure dans l\'huisserie d\'une porte, plâtre compris.',7,[596,240]],
+  ['D4','Hauteur au droit de la cloison','Sol → plafond, contre la cloison.',250,[596,150]],
+  ['D5','Type de cloison','Frappe dessus : creux et sonore = plaques sur ossature ; plein et mat = carreau de plâtre ou brique ; dur et froid = béton, sans doute porteur, à ne pas toucher sans avis.',null,null,'choice',['Plaques sur ossature','Carreau de plâtre','Brique','Béton','Je ne sais pas']],
+  ['D6','Le sol passe-t-il sous la cloison ?','Même carrelage des deux côtés avec des joints alignés : probablement oui.',null,null,'choice',['Oui','Non','Je ne sais pas']],
+  ['D7','Équipements sur la cloison','Prises, interrupteurs, radiateur, thermostat… côté séjour et côté chambre, avec leur distance au mur nord.',null,null,'text'],
+  ['D8','Plinthes','Hauteur et matériau.',null,null,'text']
+ ]},
+ {id:'E',title:'Chambre',intro:'',items:[
+  ['E1','Largeur','Cloison séjour → mur est, côté fenêtre.',338,[600,75,938,75]],
+  ['E2','Profondeur côté est','Mur nord → cloison de la salle d\'eau.',354,[915,20,915,374]],
+  ['E3','Fenêtre : distance à la cloison séjour','Cloison séjour → tableau gauche.',145,[600,32,745,32]],
+  ['E4','Fenêtre : largeur','Tableau à tableau.',110,[745,32,855,32]],
+  ['E5','Fenêtre : distance au mur est','Tableau droit → mur est.',83,[855,32,938,32]],
+  ['E6','Fenêtre : hauteur d\'allège','Sol → appui.',null,[800,10]],
+  ['E7','Placard actuel : largeur','',215,[723,322,938,322]],
+  ['E8','Placard actuel : profondeur','',60,[830,314,830,374]],
+  ['E9','Radiateur de la chambre','Position, largeur et hauteur.',null,null,'text']
+ ]},
+ {id:'F',title:'Entrée, WC, dégagement',intro:'',items:[
+  ['F1','Entrée : longueur','Cloison du WC → cloison du dégagement.',416,[177,500,593,500]],
+  ['F2','Entrée : profondeur','Cloison du séjour → mur du palier.',108,[330,439,330,547]],
+  ['F3','Porte palière : largeur de passage','',90,[485,552,575,552]],
+  ['F4','WC : largeur','',150,[20,470,170,470]],
+  ['F5','WC : profondeur','',108,[95,439,95,547]],
+  ['F6','Dégagement : largeur','Cloison séjour → cloison salle d\'eau.',118,[600,420,718,420]],
+  ['F7','Dégagement : profondeur','Cloison chambre → mur du palier.',166,[660,381,660,547]],
+  ['F8','Porte dégagement → chambre : largeur','',73,[625,377,698,377]],
+  ['F9','Porte entrée → dégagement : largeur','',80,[596,450,596,530]]
+ ]},
+ {id:'G',title:'Salle d\'eau (pour plus tard)',intro:'Facultatif, mais utile tant que tu es sur place.',items:[
+  ['G1','Largeur','Cloison du dégagement → mur est.',213,[725,420,938,420]],
+  ['G2','Profondeur','Cloison chambre → mur du palier.',166,[880,381,880,547]],
+  ['G3','Gaine technique','Largeur × profondeur, position dans la pièce.',null,[895,530],'text'],
+  ['G4','Évacuation de la douche actuelle','Position (distance aux murs).',null,null,'text']
+ ]}
+];
+var PHOTOS=['Chaque mur de la cuisine, de face','Plaque signalétique de la chaudière','Tableau électrique, disjoncteurs lisibles','Compteur d\'eau et vanne d\'arrêt','Cloison séjour / chambre, des deux côtés','Plafond de la cuisine (tuyaux)','Jonctions de sol entre les pièces','Salle d\'eau et gaine technique','Chaque fenêtre, avec le mètre déplié'];
+
+var KEY='appart-releve-v1';
+var S={v:{},notes:{},photos:{},updated:null};
+try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.v)S=Object.assign(S,o);}}catch(e){}
+var saveT;function save(){S.updated=new Date().toISOString();clearTimeout(saveT);saveT=setTimeout(function(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}},250);progress();}
+
+var ITEMS=[];DATA.forEach(function(s){s.items.forEach(function(a){ITEMS.push({sec:s.id,id:a[0],label:a[1],hint:a[2],est:a[3],geom:a[4],type:a[5]||'num',opts:a[6]});});});
+var BY={};ITEMS.forEach(function(it){BY[it.id]=it;});
+var active={sec:null,id:null};
+
+function $(id){return document.getElementById(id);}
+function el(tag,attrs,kids){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==='text')e.textContent=attrs[k];else if(k==='html')e.innerHTML=attrs[k];else e.setAttribute(k,attrs[k]);}(kids||[]).forEach(function(c){if(c)e.appendChild(c);});return e;}
+function num(v){if(v===undefined||v===null||v==='')return null;var n=parseFloat(String(v).replace(',','.'));return isNaN(n)?null:n;}
+function filled(it){var v=S.v[it.id];return it.type==='num'?num(v)!==null:!!(v&&String(v).trim());}
+function fmt(n){return (Math.round(n*10)/10).toString().replace('.',',');}
+
+// ---------- plan ----------
+var NS='http://www.w3.org/2000/svg';
+function s(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);(parent||svg).appendChild(e);return e;}
+var svg=$('plan');
+function base(){
+  s('rect',{x:0,y:0,width:958,height:567,'class':'wall'});
+  [[20,20,573,412],[20,439,150,108],[177,439,416,108],[600,20,338,354],[600,381,118,166],[725,381,213,166],
+   [485,547,90,20],[495,432,83,7],[170,450,7,73],[593,450,7,80],[625,374,73,7],[718,410,7,73]].forEach(function(r){s('rect',{x:r[0],y:r[1],width:r[2],height:r[3],'class':'floor'});});
+  [[70,100],[305,180],[745,110]].forEach(function(w){s('rect',{x:w[0],y:0,width:w[1],height:20,'class':'win'});});
+  s('rect',{x:271,y:377,width:224,height:62,'class':'wall'});s('rect',{x:278,y:384,width:210,height:55,'class':'floor'});
+  s('rect',{x:24,y:398,width:42,height:30,'class':'boiler'});
+  [['Séjour',300,150],['Chambre',769,150],['Entrée',400,505],['WC',95,500],['Dég.',659,470],['SdE',831,470]].forEach(function(t){var e=s('text',{x:t[1],y:t[2],'class':'room','text-anchor':'middle'});e.textContent=t[0];});
+}
+var layer;
+function drawMarks(){
+  if(layer)layer.remove();layer=s('g',{});
+  var sec=active.sec;if(!sec)return;
+  var its=ITEMS.filter(function(it){return it.sec===sec&&it.geom;});
+  // lignes d'abord, repères ensuite
+  its.forEach(function(it){var g=it.geom;if(g.length===4){var c='m-line'+(filled(it)?' done':'')+(active.id===it.id?' active':'');s('line',{x1:g[0],y1:g[1],x2:g[2],y2:g[3],'class':c},layer);}});
+  its.forEach(function(it){var g=it.geom;var x=g.length===4?(g[0]+g[2])/2:g[0],y=g.length===4?(g[1]+g[3])/2:g[1];
+    var on=active.id===it.id,d=filled(it);
+    var c=s('circle',{cx:x,cy:y,r:on?17:14,'class':'m-dot'+(d?' done':'')+(on?' active':''),tabindex:'0',role:'button','aria-label':it.id+' '+it.label},layer);
+    var t=s('text',{x:x,y:y+4.5,'text-anchor':'middle','class':'m-txt'+((d||on)?' inv':'')},layer);t.textContent=it.id;
+    c.addEventListener('click',function(){focusItem(it.id,true);});
+    c.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();focusItem(it.id,true);}});
+  });
+}
+function planInfo(){
+  var p=$('planinfo');
+  if(active.id){var it=BY[active.id];p.innerHTML='';p.appendChild(el('b',{text:it.id+' · '+it.label}));if(!it.geom)p.appendChild(document.createTextNode(' (pas de repère sur le plan)'));if(it.hint){p.appendChild(document.createTextNode(' — '+it.hint));}}
+  else if(active.sec){var sc=DATA.filter(function(d){return d.id===active.sec;})[0];p.textContent=sc.title+' : touche un repère ou une mesure.';}
+  else p.textContent='Ouvre une zone pour afficher ses repères.';
+}
+
+// ---------- liste ----------
+var ROW={};
+function deltaChip(it,wrap){
+  wrap.innerHTML='';
+  if(it.type!=='num')return;
+  var v=num(S.v[it.id]);
+  if(it.est!==null&&it.est!==undefined)wrap.appendChild(el('span',{'class':'est',text:'plan : '+it.est+' cm'}));
+  if(v!==null&&it.est){var d=v-it.est,a=Math.abs(d);var c=a<=5?'ok':a<=15?'warn':'bad';wrap.appendChild(el('span',{'class':'delta '+c,text:(d>0?'+':d<0?'−':'±')+fmt(a)+' cm'}));}
+}
+function build(){
+  var root=$('sections');
+  DATA.forEach(function(sc){
+    var d=el('details',{'class':'sec','data-sec':sc.id});
+    var cnt=el('span',{'class':'sec-count'});
+    d.appendChild(el('summary',{},[el('span',{'class':'sec-title',text:sc.id+'. '+sc.title}),cnt]));
+    var body=el('div',{'class':'sec-body'});
+    if(sc.intro)body.appendChild(el('p',{'class':'sec-intro',text:sc.intro}));
+    sc.items.forEach(function(a){
+      var it=BY[a[0]];
+      var row=el('div',{'class':'item','data-id':it.id});
+      var ib=el('div',{'class':'ibody'});
+      var lid='f-'+it.id;
+      ib.appendChild(el('label',{'class':'ilabel','for':lid,text:it.label}));
+      if(it.hint)ib.appendChild(el('div',{'class':'ihint',text:it.hint}));
+      var irow=el('div',{'class':'irow'});
+      var dw=el('span',{'class':'irow'});
+      if(it.type==='num'){
+        var inp=el('input',{id:lid,type:'text',inputmode:'decimal',autocomplete:'off',placeholder:'—'});
+        inp.value=S.v[it.id]||'';
+        inp.addEventListener('input',function(){S.v[it.id]=inp.value.trim();save();deltaChip(it,dw);mark(it);drawMarks();});
+        inp.addEventListener('focus',function(){focusItem(it.id,false);});
+        irow.appendChild(el('span',{'class':'num'},[inp,el('span',{text:'cm'})]));
+        irow.appendChild(dw);deltaChip(it,dw);
+      }else if(it.type==='text'){
+        var tx=el('input',{id:lid,type:'text','class':'txt',autocomplete:'off',placeholder:'Note libre'});
+        tx.value=S.v[it.id]||'';
+        tx.addEventListener('input',function(){S.v[it.id]=tx.value;save();mark(it);drawMarks();});
+        tx.addEventListener('focus',function(){focusItem(it.id,false);});
+        irow.appendChild(tx);
+      }else{
+        var ch=el('div',{'class':'choices',role:'group','aria-label':it.label,id:lid});
+        it.opts.forEach(function(o){var b=el('button',{type:'button','aria-pressed':String(S.v[it.id]===o),text:o});
+          b.addEventListener('click',function(){S.v[it.id]=(S.v[it.id]===o)?'':o;Array.prototype.forEach.call(ch.children,function(x){x.setAttribute('aria-pressed',String(S.v[it.id]===x.textContent));});save();mark(it);focusItem(it.id,false);});
+          ch.appendChild(b);});
+        irow.appendChild(ch);
+      }
+      ib.appendChild(irow);
+      row.appendChild(el('span',{'class':'tag',text:it.id}));row.appendChild(ib);
+      row.addEventListener('click',function(e){if(e.target===row||e.target.classList.contains('tag')||e.target.classList.contains('ihint')||e.target.classList.contains('ibody')){var f=$(lid);if(f&&f.focus&&it.type!=='choice')f.focus();else focusItem(it.id,false);}});
+      ROW[it.id]={row:row,cnt:cnt};mark(it);
+      body.appendChild(row);
+    });
+    body.appendChild(el('label',{'class':'notes-l','for':'n-'+sc.id,text:'Notes sur cette zone'}));
+    var nt=el('textarea',{'class':'txt',id:'n-'+sc.id,placeholder:'Remarques, obstacles, défauts…'});nt.value=S.notes[sc.id]||'';
+    nt.addEventListener('input',function(){S.notes[sc.id]=nt.value;save();});
+    body.appendChild(nt);
+    d.appendChild(body);
+    d.addEventListener('toggle',function(){if(d.open){active.sec=sc.id;if(!active.id||BY[active.id].sec!==sc.id)active.id=null;drawMarks();planInfo();}else if(active.sec===sc.id){var o=document.querySelector('details.sec[open]');active.sec=o?o.getAttribute('data-sec'):null;active.id=null;drawMarks();planInfo();}});
+    root.appendChild(d);
+  });
+  // photos
+  var pd=el('details',{'class':'sec'});var pc=el('span',{'class':'sec-count',id:'photoCount'});
+  pd.appendChild(el('summary',{},[el('span',{'class':'sec-title',text:'Photos à prendre'}),pc]));
+  var pb=el('div',{'class':'sec-body photos'});
+  PHOTOS.forEach(function(p,i){var cb=el('input',{type:'checkbox',id:'p-'+i});cb.checked=!!S.photos[i];
+    cb.addEventListener('change',function(){S.photos[i]=cb.checked;save();photoCount();});
+    pb.appendChild(el('label',{'for':'p-'+i},[cb,el('span',{text:p})]));});
+  pd.appendChild(pb);root.appendChild(pd);photoCount();
+}
+function photoCount(){var n=PHOTOS.filter(function(p,i){return S.photos[i];}).length;var c=$('photoCount');c.textContent=n+'/'+PHOTOS.length;c.classList.toggle('full',n===PHOTOS.length);}
+function mark(it){var r=ROW[it.id];if(!r)return;r.row.classList.toggle('filled',filled(it));
+  var its=ITEMS.filter(function(x){return x.sec===it.sec;});var n=its.filter(filled).length;r.cnt.textContent=n+'/'+its.length;r.cnt.classList.toggle('full',n===its.length);}
+function focusItem(id,scroll){
+  var it=BY[id];active.id=id;active.sec=it.sec;
+  var d=document.querySelector('details.sec[data-sec="'+it.sec+'"]');if(d&&!d.open)d.open=true;
+  document.querySelectorAll('.item.active').forEach(function(x){x.classList.remove('active');});
+  ROW[id].row.classList.add('active');
+  drawMarks();planInfo();
+  if(scroll){var f=$('f-'+id);ROW[id].row.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
+    if(f&&it.type!=='choice')setTimeout(function(){f.focus({preventScroll:true});},250);}
+}
+function progress(){
+  var n=ITEMS.filter(filled).length;$('pfill').style.width=(100*n/ITEMS.length)+'%';
+  $('ptext').textContent=n+' mesure'+(n>1?'s':'')+' sur '+ITEMS.length+(S.updated?' · enregistré':'');
+}
+
+// ---------- export / import ----------
+function report(){
+  var L=['RELEVÉ T2 47 m² — '+new Date().toLocaleDateString('fr-FR'),''];
+  DATA.forEach(function(sc){
+    L.push(sc.id+'. '+sc.title.toUpperCase());
+    sc.items.forEach(function(a){var it=BY[a[0]],v=S.v[it.id];
+      if(it.type==='num'){var n=num(v);var line=it.id+' '+it.label+' : '+(n===null?'—':fmt(n)+' cm');
+        if(n!==null&&it.est){var d=n-it.est;line+=' (plan '+it.est+', écart '+(d>0?'+':'')+fmt(d)+')';}L.push(line);}
+      else L.push(it.id+' '+it.label+' : '+((v&&String(v).trim())||'—'));});
+    if(S.notes[sc.id]&&S.notes[sc.id].trim())L.push('Notes : '+S.notes[sc.id].trim());
+    L.push('');});
+  var miss=PHOTOS.filter(function(p,i){return !S.photos[i];});
+  L.push('Photos manquantes : '+(miss.length?miss.join(' ; '):'aucune'));
+  return L.join('\n');
+}
+function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('show');},2200);}
+$('btnCopy').addEventListener('click',function(){var txt=report();
+  function fallback(){$('copyText').textContent=txt;$('copyPanel').hidden=false;$('copyPanel').scrollIntoView({block:'nearest'});}
+  try{navigator.clipboard.writeText(txt).then(function(){toast('Relevé copié');},fallback);}catch(e){fallback();}});
+$('copyClose').addEventListener('click',function(){$('copyPanel').hidden=true;});
+$('btnJson').addEventListener('click',function(){
+  var blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='releve-appart-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);toast('Export lancé');});
+$('btnImport').addEventListener('click',function(){$('fileImport').click();});
+$('fileImport').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){try{var o=JSON.parse(r.result);if(!o||!o.v)throw 0;S={v:o.v||{},notes:o.notes||{},photos:o.photos||{},updated:o.updated||null};try{localStorage.setItem(KEY,JSON.stringify(S));}catch(_){}location.reload();}catch(_){toast('Fichier non reconnu : choisis un export JSON de cette app.');}};
+  r.readAsText(f);e.target.value='';});
+$('btnReset').addEventListener('click',function(){$('resetPanel').hidden=false;});
+$('resetNo').addEventListener('click',function(){$('resetPanel').hidden=true;});
+$('resetYes').addEventListener('click',function(){S={v:{},notes:{},photos:{},updated:null};try{localStorage.removeItem(KEY);}catch(e){}location.reload();});
+
+// Dans une page intégrée (aperçu, artefact), le téléchargement est bloqué : on garde la copie, on masque l'export fichier.
+try{if(window.self!==window.top)$('btnJson').hidden=true;}catch(e){$('btnJson').hidden=true;}
+base();build();progress();
+var first=document.querySelector('details.sec');first.open=true;
+})();
+</script>
+
+</body>
+</html>
