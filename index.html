@@ -68,6 +68,8 @@ details.sec>summary::-webkit-details-marker{display:none}
 .sec-body{padding:0 14px 14px;display:grid;gap:4px}
 .sec-intro{font-size:.85rem;color:var(--muted);margin:0 0 6px}
 .item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:10px 8px;border-radius:6px;border:1px solid transparent}
+.item[hidden],details.sec[hidden]{display:none}
+.item.opt .tag{border-style:dashed}
 .item.active{background:var(--accent-soft);border-color:var(--accent)}
 .tag{font-family:var(--f-mono);font-size:.78rem;font-weight:500;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:2px 6px;align-self:start;margin-top:2px}
 .item.filled .tag{background:var(--ok);border-color:var(--ok);color:var(--paper)}
@@ -105,7 +107,7 @@ textarea.txt{min-height:64px;resize:vertical}
 <div class="wrap">
   <header>
     <h1>Relevé de mesures · T2 47 m²</h1>
-    <p class="sub">Touche une mesure pour la voir sur le plan, ou touche un repère du plan pour aller à la mesure. Tout est en centimètres et enregistré au fur et à mesure dans ce navigateur. À la fin, copie le relevé et envoie-le moi pour recaler le plan.</p>
+    <p class="sub">Touche une mesure pour la voir sur le plan, ou touche un repère du plan pour aller à la mesure. Seules les 26 mesures utiles pour valider le plan, la cuisine et la cloison sont affichées ; le reste est en option. Tout est en centimètres et enregistré au fur et à mesure dans ce navigateur. À la fin, copie le relevé et envoie-le moi pour recaler le plan.</p>
     <p class="kit">À emporter : télémètre laser, mètre ruban de 5 m, niveau, crayon, téléphone chargé pour les photos.</p>
     <div class="bar">
       <div class="progress" aria-live="polite">
@@ -116,6 +118,7 @@ textarea.txt{min-height:64px;resize:vertical}
       <button id="btnJson" type="button">Exporter JSON</button>
       <button id="btnImport" type="button">Importer</button>
       <button class="danger" id="btnReset" type="button">Tout effacer</button>
+      <button id="btnOpt" type="button" aria-pressed="false">Afficher les mesures facultatives</button>
       <input type="file" id="fileImport" accept="application/json,.json" hidden>
     </div>
     <div class="panel" id="resetPanel" hidden>
@@ -219,20 +222,22 @@ var DATA=[
   ['G4','Évacuation de la douche actuelle','Position (distance aux murs).',null,null,'text']
  ]}
 ];
-var PHOTOS=['Chaque mur de la cuisine, de face','Plaque signalétique de la chaudière','Tableau électrique, disjoncteurs lisibles','Compteur d\'eau et vanne d\'arrêt','Cloison séjour / chambre, des deux côtés','Plafond de la cuisine (tuyaux)','Jonctions de sol entre les pièces','Salle d\'eau et gaine technique','Chaque fenêtre, avec le mètre déplié'];
+var PHOTOS=['Chaque mur de la cuisine, de face','Plaque signalétique de la chaudière','Tableau électrique, disjoncteurs lisibles','Cloison séjour / chambre, des deux côtés','Plafond de la cuisine (tuyaux)'];
 
+var ESS=['A1','A2','A3','A5','B1','B3','C1','C2','C3','C4','C5','C6','C8','C9','C10','C11','C14','C15','D1','D3','D4','D5','D6','D7','E1','E2'];
 var KEY='appart-releve-v1';
-var S={v:{},notes:{},photos:{},updated:null};
+var S={v:{},notes:{},photos:{},updated:null,showOpt:false};
 try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.v)S=Object.assign(S,o);}}catch(e){}
 var saveT;function save(){S.updated=new Date().toISOString();clearTimeout(saveT);saveT=setTimeout(function(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}},250);progress();}
 
-var ITEMS=[];DATA.forEach(function(s){s.items.forEach(function(a){ITEMS.push({sec:s.id,id:a[0],label:a[1],hint:a[2],est:a[3],geom:a[4],type:a[5]||'num',opts:a[6]});});});
+var ITEMS=[];DATA.forEach(function(s){s.items.forEach(function(a){ITEMS.push({sec:s.id,id:a[0],label:a[1],hint:a[2],est:a[3],geom:a[4],type:a[5]||'num',opts:a[6],opt:ESS.indexOf(a[0])<0});});});
 var BY={};ITEMS.forEach(function(it){BY[it.id]=it;});
 var active={sec:null,id:null};
 
 function $(id){return document.getElementById(id);}
 function el(tag,attrs,kids){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==='text')e.textContent=attrs[k];else if(k==='html')e.innerHTML=attrs[k];else e.setAttribute(k,attrs[k]);}(kids||[]).forEach(function(c){if(c)e.appendChild(c);});return e;}
 function num(v){if(v===undefined||v===null||v==='')return null;var n=parseFloat(String(v).replace(',','.'));return isNaN(n)?null:n;}
+function vis(it){return S.showOpt||!it.opt;}
 function filled(it){var v=S.v[it.id];return it.type==='num'?num(v)!==null:!!(v&&String(v).trim());}
 function fmt(n){return (Math.round(n*10)/10).toString().replace('.',',');}
 
@@ -253,7 +258,7 @@ var layer;
 function drawMarks(){
   if(layer)layer.remove();layer=s('g',{});
   var sec=active.sec;if(!sec)return;
-  var its=ITEMS.filter(function(it){return it.sec===sec&&it.geom;});
+  var its=ITEMS.filter(function(it){return it.sec===sec&&it.geom&&vis(it);});
   // lignes d'abord, repères ensuite
   its.forEach(function(it){var g=it.geom;if(g.length===4){var c='m-line'+(filled(it)?' done':'')+(active.id===it.id?' active':'');s('line',{x1:g[0],y1:g[1],x2:g[2],y2:g[3],'class':c},layer);}});
   its.forEach(function(it){var g=it.geom;var x=g.length===4?(g[0]+g[2])/2:g[0],y=g.length===4?(g[1]+g[3])/2:g[1];
@@ -290,7 +295,7 @@ function build(){
     if(sc.intro)body.appendChild(el('p',{'class':'sec-intro',text:sc.intro}));
     sc.items.forEach(function(a){
       var it=BY[a[0]];
-      var row=el('div',{'class':'item','data-id':it.id});
+      var row=el('div',{'class':'item'+(it.opt?' opt':''),'data-id':it.id});
       var ib=el('div',{'class':'ibody'});
       var lid='f-'+it.id;
       ib.appendChild(el('label',{'class':'ilabel','for':lid,text:it.label}));
@@ -320,7 +325,7 @@ function build(){
       ib.appendChild(irow);
       row.appendChild(el('span',{'class':'tag',text:it.id}));row.appendChild(ib);
       row.addEventListener('click',function(e){if(e.target===row||e.target.classList.contains('tag')||e.target.classList.contains('ihint')||e.target.classList.contains('ibody')){var f=$(lid);if(f&&f.focus&&it.type!=='choice')f.focus();else focusItem(it.id,false);}});
-      ROW[it.id]={row:row,cnt:cnt};mark(it);
+      ROW[it.id]={row:row,cnt:cnt,det:d};mark(it);
       body.appendChild(row);
     });
     body.appendChild(el('label',{'class':'notes-l','for':'n-'+sc.id,text:'Notes sur cette zone'}));
@@ -342,7 +347,7 @@ function build(){
 }
 function photoCount(){var n=PHOTOS.filter(function(p,i){return S.photos[i];}).length;var c=$('photoCount');c.textContent=n+'/'+PHOTOS.length;c.classList.toggle('full',n===PHOTOS.length);}
 function mark(it){var r=ROW[it.id];if(!r)return;r.row.classList.toggle('filled',filled(it));
-  var its=ITEMS.filter(function(x){return x.sec===it.sec;});var n=its.filter(filled).length;r.cnt.textContent=n+'/'+its.length;r.cnt.classList.toggle('full',n===its.length);}
+  var its=ITEMS.filter(function(x){return x.sec===it.sec&&vis(x);});var n=its.filter(filled).length;r.cnt.textContent=n+'/'+its.length;r.cnt.classList.toggle('full',n===its.length);}
 function focusItem(id,scroll){
   var it=BY[id];active.id=id;active.sec=it.sec;
   var d=document.querySelector('details.sec[data-sec="'+it.sec+'"]');if(d&&!d.open)d.open=true;
@@ -353,8 +358,8 @@ function focusItem(id,scroll){
     if(f&&it.type!=='choice')setTimeout(function(){f.focus({preventScroll:true});},250);}
 }
 function progress(){
-  var n=ITEMS.filter(filled).length;$('pfill').style.width=(100*n/ITEMS.length)+'%';
-  $('ptext').textContent=n+' mesure'+(n>1?'s':'')+' sur '+ITEMS.length+(S.updated?' · enregistré':'');
+  var V=ITEMS.filter(vis);var n=V.filter(filled).length;$('pfill').style.width=(V.length?100*n/V.length:0)+'%';
+  $('ptext').textContent=n+' mesure'+(n>1?'s':'')+' sur '+V.length+(S.updated?' · enregistré':'');
 }
 
 // ---------- export / import ----------
@@ -362,7 +367,7 @@ function report(){
   var L=['RELEVÉ T2 47 m² — '+new Date().toLocaleDateString('fr-FR'),''];
   DATA.forEach(function(sc){
     L.push(sc.id+'. '+sc.title.toUpperCase());
-    sc.items.forEach(function(a){var it=BY[a[0]],v=S.v[it.id];
+    sc.items.forEach(function(a){var it=BY[a[0]],v=S.v[it.id];if(!vis(it)&&!filled(it))return;
       if(it.type==='num'){var n=num(v);var line=it.id+' '+it.label+' : '+(n===null?'—':fmt(n)+' cm');
         if(n!==null&&it.est){var d=n-it.est;line+=' (plan '+it.est+', écart '+(d>0?'+':'')+fmt(d)+')';}L.push(line);}
       else L.push(it.id+' '+it.label+' : '+((v&&String(v).trim())||'—'));});
@@ -383,7 +388,7 @@ $('btnJson').addEventListener('click',function(){
   document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);toast('Export lancé');});
 $('btnImport').addEventListener('click',function(){$('fileImport').click();});
 $('fileImport').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();
-  r.onload=function(){try{var o=JSON.parse(r.result);if(!o||!o.v)throw 0;S={v:o.v||{},notes:o.notes||{},photos:o.photos||{},updated:o.updated||null};try{localStorage.setItem(KEY,JSON.stringify(S));}catch(_){}location.reload();}catch(_){toast('Fichier non reconnu : choisis un export JSON de cette app.');}};
+  r.onload=function(){try{var o=JSON.parse(r.result);if(!o||!o.v)throw 0;S={v:o.v||{},notes:o.notes||{},photos:o.photos||{},updated:o.updated||null,showOpt:!!o.showOpt};try{localStorage.setItem(KEY,JSON.stringify(S));}catch(_){}location.reload();}catch(_){toast('Fichier non reconnu : choisis un export JSON de cette app.');}};
   r.readAsText(f);e.target.value='';});
 $('btnReset').addEventListener('click',function(){$('resetPanel').hidden=false;});
 $('resetNo').addEventListener('click',function(){$('resetPanel').hidden=true;});
@@ -391,7 +396,15 @@ $('resetYes').addEventListener('click',function(){S={v:{},notes:{},photos:{},upd
 
 // Dans une page intégrée (aperçu, artefact), le téléchargement est bloqué : on garde la copie, on masque l'export fichier.
 try{if(window.self!==window.top)$('btnJson').hidden=true;}catch(e){$('btnJson').hidden=true;}
-base();build();progress();
+function applyVis(){
+  ITEMS.forEach(function(it){ROW[it.id].row.hidden=!vis(it);});
+  DATA.forEach(function(sc){var d=document.querySelector('details.sec[data-sec="'+sc.id+'"]');var any=sc.items.some(function(a){return vis(BY[a[0]]);});d.hidden=!any;if(!any&&d.open)d.open=false;mark(BY[sc.items[0][0]]);});
+  var b=$('btnOpt');b.textContent=S.showOpt?'Masquer les mesures facultatives':'Afficher les mesures facultatives ('+ITEMS.filter(function(i){return i.opt;}).length+')';b.setAttribute('aria-pressed',String(!!S.showOpt));
+  if(active.id&&!vis(BY[active.id]))active.id=null;
+  drawMarks();planInfo();progress();
+}
+$('btnOpt').addEventListener('click',function(){S.showOpt=!S.showOpt;save();applyVis();});
+base();build();applyVis();
 var first=document.querySelector('details.sec');first.open=true;
 })();
 </script>
